@@ -1,5 +1,7 @@
 # Database Migration Auditor
 
+**Navegação** · [Estado](#estado) · [Como executar](#como-executar) · [Testes](#testes) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Revisor estático de scripts SQL para identificar comandos destrutivos e atribuir níveis de risco. **Não se conecta ao banco nem executa migrações.** Saída JSON e código de saída 2 quando há operações de alto risco.
 
 ## Estado
@@ -99,3 +101,7 @@ uma etapa de análise de código.
 Veja o [roteiro de testes e manutenção](docs/GUIA_DE_VALIDACAO.md) para validar mudanças com comandos e cenários específicos deste projeto.
 
 `load_migrations()` aplica o limite configurado aos bytes reais lidos, antes da decodificação UTF-8, e lê no máximo `limite + 1` bytes mesmo se o arquivo crescer. Limites nulos, booleanos ou fracionários são rejeitados. Isso evita análises de tamanho ilimitado em integrações com a biblioteca.
+
+## Código e roteiro de estudo
+
+Que vantagem um analisador léxico traz ao distinguir comandos de texto ou comentários? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
