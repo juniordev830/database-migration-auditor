@@ -52,12 +52,14 @@ def audit(sql: str) -> list[dict[str,str]]:
     # Use the shared lexer: comments and quoted semicolons must not hide SQL.
     result=[]
     for statement in split_statements(sql):
-        normalized=redact_literals(statement, limit=160)
+        # Classification uses the full token stream, not the truncated preview.
+        # Quoted identifiers and literal values must not masquerade as keywords.
+        normalized = ' '.join(token.upper if token.kind == 'WORD' else '?' for token in statement.tokens)
         matched=next((reason for pattern,reason in HIGH if pattern.search(normalized)),None)
         if matched: severity,reason='high',matched
         elif LOW.search(normalized): severity,reason='low','create-only statement'
         else: severity,reason='medium','manual review required'
-        result.append({'severity':severity,'reason':reason,'statement':normalized[:160], 'line':statement.line})
+        result.append({'severity':severity,'reason':reason,'statement':redact_literals(statement, limit=160), 'line':statement.line})
     return result
 
 MAX_SQL_BYTES = 5 * 1024 * 1024
