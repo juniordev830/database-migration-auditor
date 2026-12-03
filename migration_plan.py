@@ -159,7 +159,7 @@ def load_migrations(paths: list[str], max_bytes: int = 2_000_000) -> list[Migrat
         if len(raw) > max_bytes:
             raise ValueError("migration exceeds size limit: " + path)
         try:
-            sql = raw.decode("utf-8")
+            sql = raw.decode("utf-8-sig")
         except UnicodeError as error:
             raise ValueError("cannot read migration: " + path) from error
         migrations.append(Migration(path, sql))

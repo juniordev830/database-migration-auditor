@@ -78,7 +78,7 @@ def main():
             raw = stream.read(MAX_SQL_BYTES + 1)
         if len(raw) > MAX_SQL_BYTES:
             raise ValueError('migration file exceeds 5 MiB safety limit')
-        sql = raw.decode('utf-8')
+        sql = raw.decode('utf-8-sig')
     except (OSError, UnicodeError, ValueError) as error:
         cli.error(f'cannot read migration file: {error}')
     try:
