@@ -4,6 +4,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import sql_lexer
 
 from migration_plan import Migration, audit_plan, load_migrations
 from advanced_audit import main, render
@@ -105,6 +108,17 @@ class MigrationPlanTests(unittest.TestCase):
     def test_lex_error_does_not_crash_plan_analysis(self):
         findings = audit_plan([Migration("V1__bad.sql", "SELECT 'broken")])
         self.assertEqual([f.rule_id for f in findings], ["LEX-ERROR"])
+
+    def test_tokenizes_each_migration_only_once(self):
+        files = [
+            Migration("V1__first.sql", "CREATE TABLE samples(id int);"),
+            Migration("V1__second.sql", "CREATE TABLE samples(id int);"),
+        ]
+        with patch("sql_lexer.tokenize", wraps=sql_lexer.tokenize) as tokenize:
+            findings = audit_plan(files)
+        self.assertEqual(tokenize.call_count, len(files))
+        self.assertIn("PLAN-DUPLICATE-VERSION", [f.rule_id for f in findings])
+        self.assertIn("PLAN-DUPLICATE-TABLE", [f.rule_id for f in findings])
 
     def test_file_count_limit(self):
         with self.assertRaises(ValueError):
