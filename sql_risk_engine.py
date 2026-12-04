@@ -176,15 +176,15 @@ def classify(statement: Statement) -> Rule:
     return RULES["UNRECOGNIZED"]
 
 
-def audit_sql(sql: str, filename: str = "<memory>") -> list[Finding]:
-    """Return one risk finding per statement; lexical errors are high risk."""
+def analyze_sql(sql: str, filename: str) -> tuple[list[Statement], list[Finding]]:
+    """Parse once and return the statements alongside their risk findings."""
     if not isinstance(filename, str) or not filename:
         raise ValueError("filename is required")
     try:
         statements = split_statements(sql)
     except SqlLexError as error:
-        return [Finding(filename, error.line, error.column, "high",
-                        "LEX-ERROR", error.message, RULES["LEX-ERROR"].recommendation, "")]
+        return [], [Finding(filename, error.line, error.column, "high",
+                            "LEX-ERROR", error.message, RULES["LEX-ERROR"].recommendation, "")]
     findings = []
     for statement in statements:
         rule = classify(statement)
@@ -198,6 +198,12 @@ def audit_sql(sql: str, filename: str = "<memory>") -> list[Finding]:
             recommendation=rule.recommendation,
             statement=redact_literals(statement),
         ))
+    return statements, findings
+
+
+def audit_sql(sql: str, filename: str = "<memory>") -> list[Finding]:
+    """Return one risk finding per statement; lexical errors are high risk."""
+    _, findings = analyze_sql(sql, filename)
     return findings
 
 

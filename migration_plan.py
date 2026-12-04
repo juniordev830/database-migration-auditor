@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from sql_lexer import Statement, split_statements
-from sql_risk_engine import Finding, audit_sql
+from sql_lexer import Statement
+from sql_risk_engine import Finding, analyze_sql
 
 _VERSION = re.compile(r"^(?:V)?(\d+(?:[._]\d+)*)__(.+)\.sql$", re.I)
 _SIMPLE_VERSION = re.compile(r"^(\d+)[_-](.+)\.sql$", re.I)
@@ -87,7 +87,8 @@ def audit_plan(migrations: list[Migration], check_order: bool = True) -> list[Fi
     previous_version: tuple[int, ...] | None = None
 
     for migration in migrations:
-        findings.extend(audit_sql(migration.sql, migration.name))
+        statements, file_findings = analyze_sql(migration.sql, migration.name)
+        findings.extend(file_findings)
         if migration.name in names:
             findings.append(_issue(
                 migration, "PLAN-DUPLICATE-FILE", "duplicate migration file",
@@ -108,11 +109,6 @@ def audit_plan(migrations: list[Migration], check_order: bool = True) -> list[Fi
                     migration, "PLAN-OUT-OF-ORDER", "migration version is out of order",
                     "medium", "Apply migrations in ascending version order."))
             previous_version = version
-
-        try:
-            statements = split_statements(migration.sql)
-        except ValueError:
-            continue
 
         for statement in statements:
             words = statement.words
