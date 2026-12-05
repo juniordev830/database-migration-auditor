@@ -9,6 +9,8 @@ from sql_lexer import Statement
 from sql_risk_engine import Finding, analyze_sql
 
 _VERSION = re.compile(r"^(?:V)?(\d+(?:[._]\d+)*)__(.+)\.sql$", re.I)
+MAX_PLAN_BYTES = 50_000_000
+
 _SIMPLE_VERSION = re.compile(r"^(\d+)[_-](.+)\.sql$", re.I)
 
 
@@ -133,27 +135,36 @@ def audit_plan(migrations: list[Migration], check_order: bool = True) -> list[Fi
     return findings
 
 
-def load_migrations(paths: list[str], max_bytes: int = 2_000_000) -> list[Migration]:
-    """Load bounded UTF-8 SQL files without evaluating or executing contents."""
+def load_migrations(
+    paths: list[str], max_bytes: int = 2_000_000, *,
+    max_total_bytes: int = MAX_PLAN_BYTES,
+) -> list[Migration]:
+    """Load UTF-8 SQL bounded by file and plan bytes, without executing contents."""
     if not paths:
         raise ValueError("at least one migration file is required")
     if len(paths) > 1000:
         raise ValueError("too many migration paths")
-    if type(max_bytes) is not int or not 1 <= max_bytes <= 50_000_000:
+    if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_PLAN_BYTES:
         raise ValueError("invalid file size limit")
+    if type(max_total_bytes) is not int or not 1 <= max_total_bytes <= MAX_PLAN_BYTES:
+        raise ValueError("invalid total size limit")
     migrations = []
+    remaining = max_total_bytes
     for path in paths:
         file = Path(path)
         if not file.is_file():
             raise ValueError("migration file not found: " + path)
         try:
-            # The limit also holds if the file grows after metadata inspection.
+            # Count actual bytes, not metadata or decoded character length.
             with file.open("rb") as handle:
-                raw = handle.read(max_bytes + 1)
+                raw = handle.read(min(max_bytes, remaining) + 1)
         except OSError as error:
             raise ValueError("cannot read migration: " + path) from error
         if len(raw) > max_bytes:
             raise ValueError("migration exceeds size limit: " + path)
+        if len(raw) > remaining:
+            raise ValueError("migration plan exceeds total size limit")
+        remaining -= len(raw)
         try:
             sql = raw.decode("utf-8-sig")
         except UnicodeError as error:
