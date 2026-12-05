@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from migration_plan import audit_plan, load_migrations
+from migration_plan import MAX_PLAN_BYTES, audit_plan, load_migrations
 from sql_risk_engine import should_fail, summary, to_csv, to_json, to_markdown, to_sarif
 
 
@@ -24,6 +24,8 @@ def parser() -> argparse.ArgumentParser:
                      default="high", help="minimum risk that produces exit status 2")
     cli.add_argument("--max-file-bytes", type=int, default=2_000_000,
                      help="per-file UTF-8 size cap, default 2 MB")
+    cli.add_argument("--max-total-bytes", type=int, default=MAX_PLAN_BYTES,
+                     help="combined input size cap in bytes, maximum 50 MB")
     cli.add_argument("--no-order-check", action="store_true",
                      help="skip ascending migration version check")
     cli.add_argument("--output", default="-",
@@ -49,7 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     cli = parser()
     args = cli.parse_args(argv)
     try:
-        migrations = load_migrations(args.files, args.max_file_bytes)
+        migrations = load_migrations(args.files, args.max_file_bytes,
+                                     max_total_bytes=args.max_total_bytes)
         findings = audit_plan(migrations, check_order=not args.no_order_check)
         report = render(findings, args.format)
         if args.output == "-":

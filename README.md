@@ -105,3 +105,19 @@ Veja o [roteiro de testes e manutenção](docs/GUIA_DE_VALIDACAO.md) para valida
 ## Código e roteiro de estudo
 
 Que vantagem um analisador léxico traz ao distinguir comandos de texto ou comentários? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+
+### Limite do plano na CLI avançada
+
+`advanced_audit.py` lê até 50 MB de SQL no total, além do limite
+individual de cada arquivo. Use `--max-total-bytes` para reduzir o
+orçamento e `--max-file-bytes` para controlar o limite por arquivo.
+A conta usa bytes de entrada, inclusive o BOM UTF-8. Se o limite for
+excedido, não há relatório parcial e o relatório anterior é preservado.
+
+```bash
+python advanced_audit.py examples/migration.sql --max-total-bytes 50000
+```
+
+Veja a [especificação](docs/specs/001-limite-total.md). O orçamento de
+entrada não representa o consumo exato de memória do analisador.
