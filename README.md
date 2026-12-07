@@ -79,7 +79,10 @@ A CLI aceita `--fail-on high|medium|low|none`, `--no-order-check`,
 retorna código 2 se encontrar risco alto; erros de entrada também retornam 2.
 Para compartilhar só números, use `--format counts`: JSON com a versão, o total e
 as contagens por severidade, sem nomes de arquivos ou trechos de SQL. O
-limiar de saída `--fail-on` continua funcionando normalmente.
+limiar de saída `--fail-on` continua funcionando normalmente. Para também ver
+quantas vezes aparece cada regra, use `--format rule-counts`. Esse formato
+acrescenta o mapa `rules`, ordenado pelo identificador da regra, sem incluir
+nomes de arquivos, linhas ou trechos SQL.
 
 O relatório SARIF pode ser armazenado como artefato de CI ou integrado a
 uma etapa de análise de código.

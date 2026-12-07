@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import sys
 
@@ -18,7 +19,7 @@ def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(
         description="Read-only SQL migration review; no database connections")
     cli.add_argument("files", nargs="+", help="SQL files in intended migration order")
-    cli.add_argument("--format", choices=("json", "sarif", "csv", "markdown", "summary", "counts"),
+    cli.add_argument("--format", choices=("json", "sarif", "csv", "markdown", "summary", "counts", "rule-counts"),
                      default="json", help="report format")
     cli.add_argument("--fail-on", choices=("high", "medium", "low", "none"),
                      default="high", help="minimum risk that produces exit status 2")
@@ -36,9 +37,11 @@ def parser() -> argparse.ArgumentParser:
 def render(findings: list, format_name: str) -> str:
     if format_name == "json":
         return to_json(findings) + "\n"
-    if format_name == "counts":
-        return json.dumps({"version": 1, "total": len(findings), "counts": counts(findings)},
-                          indent=2) + "\n"
+    if format_name in {"counts", "rule-counts"}:
+        report = {"version": 1, "total": len(findings), "counts": counts(findings)}
+        if format_name == "rule-counts":
+            report["rules"] = dict(sorted(Counter(finding.rule_id for finding in findings).items()))
+        return json.dumps(report, indent=2) + "\n"
     if format_name == "sarif":
         return json.dumps(to_sarif(findings), ensure_ascii=False, indent=2) + "\n"
     if format_name == "csv":
