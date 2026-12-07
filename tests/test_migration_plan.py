@@ -185,6 +185,24 @@ class MigrationPlanTests(unittest.TestCase):
                 capture_output=True, text=True)
             self.assertEqual(allowed.returncode, 0)
 
+    def test_cli_counts_omits_details_and_preserves_failure_threshold(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "V1__example.sql"
+            file.write_text("CREATE TABLE example(id int); DROP TABLE example;", encoding="utf-8")
+            command = [sys.executable, str(SCRIPT), str(file)]
+            detailed = subprocess.run(command, capture_output=True, text=True)
+            report = json.loads(detailed.stdout)
+            result = subprocess.run([*command, "--format", "counts"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(json.loads(result.stdout), {
+                "version": 1, "total": report["total"], "counts": report["counts"],
+            })
+            permitted = subprocess.run([*command, "--format", "counts", "--fail-on", "none"],
+                                       capture_output=True, text=True)
+            self.assertEqual(permitted.returncode, 0)
+            self.assertEqual(permitted.stdout, result.stdout)
+
     def test_cli_sarif_and_output_file(self):
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "V1__users.sql"

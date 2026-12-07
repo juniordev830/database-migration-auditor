@@ -77,6 +77,10 @@ de fórmula de planilha. A API Python oferece `split_statements`,
 A CLI aceita `--fail-on high|medium|low|none`, `--no-order-check`,
 `--max-file-bytes` e `--output`. O padrão limita cada arquivo a 2 MB e
 retorna código 2 se encontrar risco alto; erros de entrada também retornam 2.
+Para compartilhar só números, use `--format counts`: JSON com a versão, o total e
+as contagens por severidade, sem nomes de arquivos ou trechos de SQL. O
+limiar de saída `--fail-on` continua funcionando normalmente.
+
 O relatório SARIF pode ser armazenado como artefato de CI ou integrado a
 uma etapa de análise de código.
 
