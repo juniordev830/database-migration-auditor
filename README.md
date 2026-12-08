@@ -88,6 +88,10 @@ Na CLI avançada, stdout e `--output` geram os mesmos bytes UTF-8 sem BOM,
 independentemente da codificação do terminal. O CSV preserva CRLF.
 Veja a [especificação da saída](docs/specs/002-saida-utf8.md).
 
+Nos dois relatórios SARIF, nomes locais com espaços, acentos ou cerquilha são
+escapados na referência do arquivo. Caminhos relativos permanecem relativos;
+caminhos absolutos usam URI `file:`. Os demais formatos não mudam.
+
 O relatório SARIF pode ser armazenado como artefato de CI ou integrado a
 uma etapa de análise de código.
 
