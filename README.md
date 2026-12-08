@@ -84,6 +84,10 @@ quantas vezes aparece cada regra, use `--format rule-counts`. Esse formato
 acrescenta o mapa `rules`, ordenado pelo identificador da regra, sem incluir
 nomes de arquivos, linhas ou trechos SQL.
 
+Na CLI avançada, stdout e `--output` geram os mesmos bytes UTF-8 sem BOM,
+independentemente da codificação do terminal. O CSV preserva CRLF.
+Veja a [especificação da saída](docs/specs/002-saida-utf8.md).
+
 O relatório SARIF pode ser armazenado como artefato de CI ou integrado a
 uma etapa de análise de código.
 

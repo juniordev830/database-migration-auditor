@@ -62,7 +62,13 @@ def main(argv: list[str] | None = None) -> int:
         findings = audit_plan(migrations, check_order=not args.no_order_check)
         report = render(findings, args.format)
         if args.output == "-":
-            sys.stdout.write(report)
+            output = getattr(sys.stdout, "buffer", None)
+            if output is None:
+                sys.stdout.write(report)
+            else:
+                # Do not let the console encoding or newline conversion change a report.
+                sys.stdout.flush()
+                output.write(report.encode("utf-8"))
         else:
             from pathlib import Path
             destination = Path(args.output)
@@ -72,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                    or (destination.exists() and destination.samefile(source))
                    for source in args.files):
                 raise ValueError("report output must not overwrite a migration input")
-            destination.write_text(report, encoding="utf-8")
+            destination.write_bytes(report.encode("utf-8"))
     except (ValueError, OSError, UnicodeError) as error:
         cli.error(str(error))
     return 2 if should_fail(findings, args.fail_on) else 0
