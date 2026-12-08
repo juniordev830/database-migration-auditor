@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from report_paths import artifact_uri
 from sql_lexer import split_statements, redact_literals
 
 HIGH = [
@@ -34,7 +35,7 @@ def sarif_report(findings: list[dict[str, str]], artifact: str) -> dict:
             'message': {'text': finding['reason']},
             'locations': [{
                 'physicalLocation': {
-                    'artifactLocation': {'uri': artifact},
+                    'artifactLocation': {'uri': artifact_uri(artifact)},
                     'region': {'startLine': int(finding.get('line', 1))},
                 }
             }],

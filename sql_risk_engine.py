@@ -12,6 +12,7 @@ import io
 import json
 from typing import Iterable
 
+from report_paths import artifact_uri
 from sql_lexer import SqlLexError, Statement, Token, redact_literals, split_statements
 
 RANK = {"low": 1, "medium": 2, "high": 3}
@@ -250,7 +251,7 @@ def to_sarif(findings: Iterable[Finding]) -> dict:
             "message": {"text": finding.reason + ": " + finding.statement},
             "locations": [{
                 "physicalLocation": {
-                    "artifactLocation": {"uri": finding.file},
+                    "artifactLocation": {"uri": artifact_uri(finding.file)},
                     "region": {"startLine": finding.line,
                                "startColumn": finding.column},
                 }
