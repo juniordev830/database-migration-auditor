@@ -102,7 +102,9 @@ uma etapa de análise de código.
 - Não interpreta SQL dinâmico, branches de procedimentos, dependências de
   tabelas, estatísticas do banco, planos de execução ou locks reais.
 - A análise de plano verifica padrões de nomes de migração (Flyway ou prefixo
-  numérico), versões duplicadas e recriações de tabelas entre arquivos.
+  numérico), versões duplicadas e recriações de tabelas entre arquivos. Na CLI
+  avançada, informar o mesmo arquivo por caminhos equivalentes conta como
+  duplicidade; arquivos distintos não são confundidos por terem conteúdo igual.
   Isso não substitui um catálogo real nem o histórico do banco.
 - Um resultado de risco baixo **não autoriza execução em produção**.
   Faça backup, revisão humana, ensaios em staging e plano de rollback.
