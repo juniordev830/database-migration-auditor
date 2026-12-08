@@ -215,6 +215,35 @@ class MigrationPlanTests(unittest.TestCase):
             self.assertEqual(result.stdout, "")
             self.assertEqual(json.loads(output.read_text())["version"], "2.1.0")
 
+    def test_cli_detects_aliases_without_confusing_equal_file_contents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "alpha.sql"
+            second = root / "beta.sql"
+            first.write_text("SELECT 1;", encoding="utf-8")
+            second.write_text("SELECT 1;", encoding="utf-8")
+            hardlink = root / "mesmo-arquivo.sql"
+            hardlink.hardlink_to(first)
+
+            def audit(*inputs):
+                return subprocess.run(
+                    [sys.executable, str(SCRIPT), *inputs],
+                    cwd=root, capture_output=True, text=True, check=False)
+
+            for alias in (str(first), hardlink.name):
+                with self.subTest(alias=alias):
+                    result = audit(first.name, alias)
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    findings = json.loads(result.stdout)["findings"]
+                    repeated = [f for f in findings if f["rule_id"] == "PLAN-DUPLICATE-FILE"]
+                    self.assertEqual([f["file"] for f in repeated], [alias])
+
+            distinct = audit(first.name, second.name)
+            self.assertEqual(distinct.returncode, 0, distinct.stdout)
+            self.assertNotIn("PLAN-DUPLICATE-FILE",
+                             [f["rule_id"] for f in json.loads(distinct.stdout)["findings"]])
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+
     def test_cli_multi_file_order_check(self):
         with tempfile.TemporaryDirectory() as directory:
             second = Path(directory) / "V2__second.sql"

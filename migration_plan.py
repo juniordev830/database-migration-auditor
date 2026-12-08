@@ -1,7 +1,8 @@
 """Cross-file SQL migration plan checks; never executes database commands."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import re
 
@@ -18,6 +19,8 @@ _SIMPLE_VERSION = re.compile(r"^(\d+)[_-](.+)\.sql$", re.I)
 class Migration:
     name: str
     sql: str
+    source_identity: tuple[int, int] | Path | None = field(
+        default=None, kw_only=True, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if not self.name or not self.name.lower().endswith(".sql"):
@@ -85,17 +88,21 @@ def audit_plan(migrations: list[Migration], check_order: bool = True) -> list[Fi
     findings: list[Finding] = []
     versions: dict[tuple[int, ...], str] = {}
     names: set[str] = set()
+    sources: set[tuple[int, int] | Path] = set()
     created_tables: dict[tuple[str, ...], str] = {}
     previous_version: tuple[int, ...] | None = None
 
     for migration in migrations:
         statements, file_findings = analyze_sql(migration.sql, migration.name)
         findings.extend(file_findings)
-        if migration.name in names:
+        identity = migration.source_identity
+        if migration.name in names or (identity is not None and identity in sources):
             findings.append(_issue(
                 migration, "PLAN-DUPLICATE-FILE", "duplicate migration file",
                 "high", "Remove duplicate input paths from the migration plan."))
         names.add(migration.name)
+        if identity is not None:
+            sources.add(identity)
 
         version = migration.version
         if version is not None:
@@ -157,6 +164,9 @@ def load_migrations(
         try:
             # Count actual bytes, not metadata or decoded character length.
             with file.open("rb") as handle:
+                info = os.fstat(handle.fileno())
+                # Identify the open input, not the displayed path or its contents.
+                identity = (info.st_dev, info.st_ino) if info.st_ino else file.resolve()
                 raw = handle.read(min(max_bytes, remaining) + 1)
         except OSError as error:
             raise ValueError("cannot read migration: " + path) from error
@@ -169,5 +179,5 @@ def load_migrations(
             sql = raw.decode("utf-8-sig")
         except UnicodeError as error:
             raise ValueError("cannot read migration: " + path) from error
-        migrations.append(Migration(path, sql))
+        migrations.append(Migration(path, sql, source_identity=identity))
     return migrations
