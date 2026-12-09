@@ -38,11 +38,12 @@ class Migration:
 
 
 def _issue(migration: Migration, rule_id: str, reason: str,
-           severity: str, recommendation: str, line: int = 1) -> Finding:
+           severity: str, recommendation: str, *, line: int = 1,
+           column: int = 1) -> Finding:
     return Finding(
         file=migration.name,
         line=line,
-        column=1,
+        column=column,
         severity=severity,
         rule_id=rule_id,
         reason=reason,
@@ -136,7 +137,7 @@ def audit_plan(migrations: list[Migration], check_order: bool = True) -> list[Fi
                         migration, "PLAN-DUPLICATE-TABLE",
                         "table created more than once: " + ".".join(table),
                         "medium", "Use a reviewed migration order or explicit idempotency.",
-                        statement.line))
+                        line=statement.line, column=statement.column))
                 created_tables[table] = migration.name
 
     return findings
