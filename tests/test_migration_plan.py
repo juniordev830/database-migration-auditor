@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 import subprocess
@@ -214,6 +215,41 @@ class MigrationPlanTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout, "")
             self.assertEqual(json.loads(output.read_text())["version"], "2.1.0")
+
+    def test_cli_reports_create_statement_position_for_repeated_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "V1__first.sql"
+            second = root / "V2__second.sql"
+            first.write_text("CREATE TABLE imaginary (id INT);", encoding="utf-8")
+            second.write_text("SELECT 1;\nSELECT 2;   CREATE TABLE imaginary (id INT);",
+                              encoding="utf-8")
+
+            for fmt in ("json", "sarif", "csv"):
+                with self.subTest(format=fmt):
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPT), first.name, second.name, first.name,
+                         "--format", fmt],
+                        cwd=root, capture_output=True, text=True, check=False)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stderr, "")
+                    if fmt == "json":
+                        records = [
+                            (f["rule_id"], f["file"], f["line"], f["column"])
+                            for f in json.loads(result.stdout)["findings"]]
+                    elif fmt == "sarif":
+                        records = []
+                        for finding in json.loads(result.stdout)["runs"][0]["results"]:
+                            location = finding["locations"][0]["physicalLocation"]
+                            records.append((finding["ruleId"], location["artifactLocation"]["uri"],
+                                            location["region"]["startLine"],
+                                            location["region"]["startColumn"]))
+                    else:
+                        records = [
+                            (f["rule_id"], f["file"], int(f["line"]), int(f["column"]))
+                            for f in csv.DictReader(result.stdout.splitlines())]
+                    self.assertIn(("PLAN-DUPLICATE-TABLE", second.name, 2, 13), records)
+                    self.assertIn(("PLAN-DUPLICATE-FILE", first.name, 1, 1), records)
 
     def test_cli_detects_aliases_without_confusing_equal_file_contents(self):
         with tempfile.TemporaryDirectory() as directory:
