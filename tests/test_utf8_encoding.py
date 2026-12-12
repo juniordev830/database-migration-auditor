@@ -25,6 +25,27 @@ class Utf8EncodingTests(unittest.TestCase):
                     self.assertEqual(with_bom.returncode, 0, with_bom.stderr)
                     self.assertEqual(with_bom.stdout, standard.stdout)
 
+    def test_advanced_identifies_invalid_utf8_and_preserves_previous_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            valid = Path(directory) / "V1__valid.sql"
+            invalid = Path(directory) / "V2__invalid.sql"
+            destination = Path(directory) / "report.json"
+            valid.write_text(EXAMPLE, encoding="utf-8")
+            invalid.write_bytes(b"-- example \xff\nSELECT 1;")
+            previous_report = b'{"previous": true}\n'
+            destination.write_bytes(previous_report)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "advanced_audit.py"), str(valid), str(invalid),
+                 "--output", str(destination)],
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(str(invalid), result.stderr)
+            self.assertIn("invalid UTF-8", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(destination.read_bytes(), previous_report)
+
     def test_advanced_report_bytes_are_independent_of_terminal_encoding(self):
         with tempfile.TemporaryDirectory() as directory:
             migration = Path(directory) / "V1__café.sql"
