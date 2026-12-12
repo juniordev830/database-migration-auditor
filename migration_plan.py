@@ -178,7 +178,7 @@ def load_migrations(
         remaining -= len(raw)
         try:
             sql = raw.decode("utf-8-sig")
-        except UnicodeError as error:
-            raise ValueError("cannot read migration: " + path) from error
+        except UnicodeDecodeError as error:
+            raise ValueError(f"cannot read migration: {path} (invalid UTF-8)") from error
         migrations.append(Migration(path, sql, source_identity=identity))
     return migrations
