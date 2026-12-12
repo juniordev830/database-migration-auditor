@@ -23,7 +23,7 @@ Por padrão, a CLI retorna JSON e encerra com código 2 quando encontra risco al
 python -m unittest discover -s tests -v
 ```
 
-O GitHub Actions executa a suíte em [tests/](tests/) automaticamente em pushes e pull requests. As duas CLIs aceitam arquivos UTF-8 com ou sem BOM; o limite considera o tamanho em bytes do arquivo antes da leitura do SQL.
+O GitHub Actions executa a suíte em [tests/](tests/) automaticamente em pushes e pull requests. As duas CLIs aceitam arquivos UTF-8 com ou sem BOM; o limite considera o tamanho em bytes do arquivo antes da leitura do SQL. A CLI avançada identifica o arquivo com codificação inválida e indica que ele precisa estar em UTF-8; nesse caso, nenhum relatório anterior é sobrescrito.
 
 ## Segurança e limitações
 
