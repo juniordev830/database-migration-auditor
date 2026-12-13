@@ -86,6 +86,10 @@ nomes de arquivos, linhas ou trechos SQL.
 
 Na CLI avançada, stdout e `--output` geram os mesmos bytes UTF-8 sem BOM,
 independentemente da codificação do terminal. O CSV preserva CRLF.
+Ao gravar em arquivo, a CLI prepara o relatório no mesmo diretório e só
+substitui a versão anterior depois de concluir a escrita. Se a publicação
+falhar, o relatório anterior permanece. O novo arquivo usa as permissões
+restritas do arquivo temporário nas plataformas que as suportam.
 Veja a [especificação da saída](docs/specs/002-saida-utf8.md).
 
 Nos dois relatórios SARIF, nomes locais com espaços, acentos ou cerquilha são
