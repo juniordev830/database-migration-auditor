@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import os
+from pathlib import Path
 import sys
+import tempfile
 
 from migration_plan import MAX_PLAN_BYTES, audit_plan, load_migrations
 from sql_risk_engine import counts, should_fail, summary, to_csv, to_json, to_markdown, to_sarif
@@ -53,6 +56,24 @@ def render(findings: list, format_name: str) -> str:
     raise ValueError("unknown report format")
 
 
+def publish_report(destination: Path, report: bytes) -> None:
+    """Stage a complete report beside its destination before replacing it."""
+    if destination.exists() and not destination.is_file():
+        raise ValueError("report output must be a regular file")
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as output:
+            staged = Path(output.name)
+            output.write(report)
+            output.flush()
+            os.fsync(output.fileno())
+        staged.replace(destination)
+        staged = None
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     cli = parser()
     args = cli.parse_args(argv)
@@ -70,7 +91,6 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.flush()
                 output.write(report.encode("utf-8"))
         else:
-            from pathlib import Path
             destination = Path(args.output)
             if destination.is_symlink():
                 raise ValueError("refusing to overwrite a symlink")
@@ -78,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                    or (destination.exists() and destination.samefile(source))
                    for source in args.files):
                 raise ValueError("report output must not overwrite a migration input")
-            destination.write_bytes(report.encode("utf-8"))
+            publish_report(destination, report.encode("utf-8"))
     except (ValueError, OSError, UnicodeError) as error:
         cli.error(str(error))
     return 2 if should_fail(findings, args.fail_on) else 0
