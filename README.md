@@ -84,6 +84,11 @@ quantas vezes aparece cada regra, use `--format rule-counts`. Esse formato
 acrescenta o mapa `rules`, ordenado pelo identificador da regra, sem incluir
 nomes de arquivos, linhas ou trechos SQL.
 
+Para destacar os riscos prioritários, use `--report-min-severity medium` ou
+`high`. O relatório e suas contagens mostram apenas ocorrências nesse nível
+ou acima. O código de saída continua verificando **todos** os resultados
+com `--fail-on`, inclusive os omitidos da visualização.
+
 Na CLI avançada, stdout e `--output` geram os mesmos bytes UTF-8 sem BOM,
 independentemente da codificação do terminal. O CSV preserva CRLF.
 Ao gravar em arquivo, a CLI prepara o relatório no mesmo diretório e só

@@ -51,3 +51,23 @@ class RuleCountsCliTests(unittest.TestCase):
             "version": 1, "total": 0,
             "counts": {"high": 0, "medium": 0, "low": 0}, "rules": {},
         })
+
+    def test_report_severity_filter_does_not_weaken_exit_threshold(self):
+        sql = ("CREATE TABLE fictional_alpha (id int);\n"
+               "CREATE INDEX fictional_index ON fictional_alpha (id);\n")
+        filtered = self.run_audit(sql, "--format", "rule-counts", "--report-min-severity", "medium")
+        self.assertEqual(filtered.returncode, 0, filtered.stderr)
+        report = json.loads(filtered.stdout)
+        self.assertEqual(report["total"], 1)
+        self.assertEqual(report["counts"], {"high": 0, "medium": 1, "low": 0})
+        self.assertEqual(list(report["rules"].values()), [1])
+
+        hidden = self.run_audit(sql, "--format", "counts", "--report-min-severity", "high",
+                                "--fail-on", "medium")
+        self.assertEqual(hidden.returncode, 2, hidden.stderr)
+        self.assertEqual(hidden.stderr, "")
+        self.assertEqual(json.loads(hidden.stdout)["total"], 0)
+
+        invalid = self.run_audit(sql, "--report-min-severity", "none")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stdout, "")
