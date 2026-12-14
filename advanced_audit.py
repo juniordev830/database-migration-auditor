@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from migration_plan import MAX_PLAN_BYTES, audit_plan, load_migrations
-from sql_risk_engine import counts, should_fail, summary, to_csv, to_json, to_markdown, to_sarif
+from sql_risk_engine import RANK, counts, should_fail, summary, to_csv, to_json, to_markdown, to_sarif
 
 
 def parser() -> argparse.ArgumentParser:
@@ -26,6 +26,8 @@ def parser() -> argparse.ArgumentParser:
                      default="json", help="report format")
     cli.add_argument("--fail-on", choices=("high", "medium", "low", "none"),
                      default="high", help="minimum risk that produces exit status 2")
+    cli.add_argument("--report-min-severity", choices=("high", "medium", "low"),
+                     help="minimum risk shown in the report (does not change --fail-on)")
     cli.add_argument("--max-file-bytes", type=int, default=2_000_000,
                      help="per-file UTF-8 size cap, default 2 MB")
     cli.add_argument("--max-total-bytes", type=int, default=MAX_PLAN_BYTES,
@@ -81,7 +83,11 @@ def main(argv: list[str] | None = None) -> int:
         migrations = load_migrations(args.files, args.max_file_bytes,
                                      max_total_bytes=args.max_total_bytes)
         findings = audit_plan(migrations, check_order=not args.no_order_check)
-        report = render(findings, args.format)
+        visible = findings
+        if args.report_min_severity is not None:
+            threshold = RANK[args.report_min_severity]
+            visible = [finding for finding in findings if RANK[finding.severity] >= threshold]
+        report = render(visible, args.format)
         if args.output == "-":
             output = getattr(sys.stdout, "buffer", None)
             if output is None:
