@@ -17,6 +17,10 @@ python audit.py examples/migration.sql --format summary --fail-on medium
 
 Por padrão, a CLI retorna JSON e encerra com código 2 quando encontra risco alto. `--fail-on` aceita `high`, `medium`, `low` ou `none` para definir o limiar do código de saída. `--format summary` apresenta contagens e achados em texto para leitura no terminal.
 
+Use `--format counts` para compartilhar só o total e as contagens por
+severidade em JSON, sem caminhos nem trechos de SQL. O limiar de falha segue
+o mesmo `--fail-on`, independentemente do formato.
+
 ## Testes
 
 ```bash
