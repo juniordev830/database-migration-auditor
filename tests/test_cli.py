@@ -42,6 +42,22 @@ class AuditCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(json.loads(result.stdout)['high_risk'], 1)
 
+    def test_counts_share_only_totals_without_changing_exit_policy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'privado.sql'
+            path.write_text('DROP TABLE tabela_ficticia;', encoding='utf-8')
+            command = [sys.executable, str(SCRIPT), str(path), '--format', 'counts']
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(result.stdout), {
+                'version': 1, 'total': 1, 'counts': {'high': 1, 'medium': 0, 'low': 0},
+            })
+            self.assertNotIn('tabela_ficticia', result.stdout)
+            self.assertNotIn('privado.sql', result.stdout)
+            quiet = subprocess.run([*command, '--fail-on', 'none'], capture_output=True, text=True)
+            self.assertEqual(quiet.returncode, 0)
+            self.assertEqual(quiet.stdout, result.stdout)
+
     def test_missing_file_gives_a_readable_error(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = Path(directory) / 'missing.sql'

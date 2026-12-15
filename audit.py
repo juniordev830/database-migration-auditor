@@ -71,7 +71,7 @@ def main():
     cli.add_argument('file', help='SQL migration file')
     cli.add_argument('--fail-on', choices=('high', 'medium', 'low', 'none'), default='high',
                      help='minimum severity that causes exit code 2 (default: high)')
-    cli.add_argument('--format', choices=('json', 'summary', 'sarif'), default='json',
+    cli.add_argument('--format', choices=('json', 'summary', 'sarif', 'counts'), default='json',
                      help='output format (default: json)')
     args=cli.parse_args()
     try:
@@ -89,6 +89,8 @@ def main():
     counts={level:sum(f['severity']==level for f in findings) for level in ('high', 'medium', 'low')}
     if args.format == 'json':
         print(json.dumps({'findings':findings,'high_risk':counts['high']},indent=2))
+    elif args.format == 'counts':
+        print(json.dumps({'version': 1, 'total': len(findings), 'counts': counts}, indent=2))
     elif args.format == 'sarif':
         print(json.dumps(sarif_report(findings, str(Path(args.file))), indent=2))
     else:
