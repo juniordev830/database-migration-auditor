@@ -73,6 +73,8 @@ def main():
                      help='minimum severity that causes exit code 2 (default: high)')
     cli.add_argument('--format', choices=('json', 'summary', 'sarif', 'counts'), default='json',
                      help='output format (default: json)')
+    cli.add_argument('--report-min-severity', choices=('high', 'medium', 'low'), default='low',
+                     help='minimum severity shown in the report (default: low; does not affect exit code)')
     args=cli.parse_args()
     try:
         with Path(args.file).open('rb') as stream:
@@ -86,18 +88,20 @@ def main():
         findings=audit(sql)
     except ValueError as error:
         cli.error(f'cannot parse migration file: {error}')
-    counts={level:sum(f['severity']==level for f in findings) for level in ('high', 'medium', 'low')}
-    if args.format == 'json':
-        print(json.dumps({'findings':findings,'high_risk':counts['high']},indent=2))
-    elif args.format == 'counts':
-        print(json.dumps({'version': 1, 'total': len(findings), 'counts': counts}, indent=2))
-    elif args.format == 'sarif':
-        print(json.dumps(sarif_report(findings, str(Path(args.file))), indent=2))
-    else:
-        print(f"Total: {len(findings)} | High: {counts['high']} | Medium: {counts['medium']} | Low: {counts['low']}")
-        for finding in findings:
-            print(f"[{finding['severity'].upper()}] {finding['reason']}: {finding['statement']}")
-    thresholds={'high': 3, 'medium': 2, 'low': 1, 'none': 4}
     severities={'high': 3, 'medium': 2, 'low': 1}
+    report_threshold = severities[args.report_min_severity]
+    visible = [f for f in findings if severities[f['severity']] >= report_threshold]
+    counts={level:sum(f['severity']==level for f in visible) for level in ('high', 'medium', 'low')}
+    if args.format == 'json':
+        print(json.dumps({'findings':visible,'high_risk':counts['high']},indent=2))
+    elif args.format == 'counts':
+        print(json.dumps({'version': 1, 'total': len(visible), 'counts': counts}, indent=2))
+    elif args.format == 'sarif':
+        print(json.dumps(sarif_report(visible, str(Path(args.file))), indent=2))
+    else:
+        print(f"Total: {len(visible)} | High: {counts['high']} | Medium: {counts['medium']} | Low: {counts['low']}")
+        for finding in visible:
+            print(f"[{finding['severity'].upper()}] {finding['reason']}: {finding['statement']}")
+    thresholds={**severities, 'none': 4}
     return 2 if any(severities[f['severity']] >= thresholds[args.fail_on] for f in findings) else 0
 if __name__=='__main__':raise SystemExit(main())
