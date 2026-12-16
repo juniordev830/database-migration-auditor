@@ -21,6 +21,11 @@ Use `--format counts` para compartilhar só o total e as contagens por
 severidade em JSON, sem caminhos nem trechos de SQL. O limiar de falha segue
 o mesmo `--fail-on`, independentemente do formato.
 
+`--report-min-severity medium` omite achados de baixa severidade em
+qualquer formato e ajusta os totais exibidos. A saída do processo ainda
+considera todos os achados. Por exemplo, `--fail-on low --report-min-severity
+medium` retorna 2 mesmo se a única ocorrência estiver oculta no relatório.
+
 ## Testes
 
 ```bash
@@ -43,7 +48,7 @@ Projeto de Engenharia de Software mantido na conta [juniordev830](https://github
 
 ## Motor avançado de auditoria (API adicional)
 
-A CLI original `audit.py` permanece disponível e sem mudanças. A nova
+A CLI original `audit.py` continua disponível para um arquivo por vez. A nova
 `advanced_audit.py` analisa múltiplos arquivos, com separação lexical que
 reconhece comentários, literais SQL, identificadores entre aspas/colchetes,
 strings PostgreSQL com delimitadores dollar-quote e blocos de comentários

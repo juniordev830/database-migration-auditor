@@ -58,6 +58,32 @@ class AuditCliTests(unittest.TestCase):
             self.assertEqual(quiet.returncode, 0)
             self.assertEqual(quiet.stdout, result.stdout)
 
+    def test_report_min_severity_filters_every_format_but_not_exit_policy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            migration = Path(directory) / 'migration.sql'
+            migration.write_text('CREATE TABLE demo (id int); SELECT 1;', encoding='utf-8')
+            command = [sys.executable, str(SCRIPT), str(migration),
+                       '--report-min-severity', 'medium', '--fail-on', 'low']
+            for format in ('json', 'counts', 'summary', 'sarif'):
+                with self.subTest(format=format):
+                    result = subprocess.run([*command, '--format', format],
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stderr, '')
+                    self.assertNotIn('CREATE TABLE', result.stdout)
+                    if format == 'json':
+                        self.assertEqual([f['severity'] for f in json.loads(result.stdout)['findings']],
+                                         ['medium'])
+                    elif format == 'counts':
+                        self.assertEqual(json.loads(result.stdout), {
+                            'version': 1, 'total': 1, 'counts': {'high': 0, 'medium': 1, 'low': 0},
+                        })
+                    elif format == 'summary':
+                        self.assertIn('Total: 1 | High: 0 | Medium: 1 | Low: 0', result.stdout)
+                    else:
+                        entries = json.loads(result.stdout)['runs'][0]['results']
+                        self.assertEqual([f['level'] for f in entries], ['warning'])
+
     def test_missing_file_gives_a_readable_error(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = Path(directory) / 'missing.sql'
