@@ -4,6 +4,36 @@
 
 Revisor estático de scripts SQL para identificar comandos destrutivos e atribuir níveis de risco. **Não se conecta ao banco nem executa migrações.** Saída JSON e código de saída 2 quando há operações de alto risco.
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+## Mapa da arquitetura
+
+As duas interfaces analisam texto SQL localmente. Nenhuma delas abre conexão com um banco nem executa a migração.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    A("CLI de arquivo único<br/>audit.py")
+    B("CLI de planos de migração<br/>advanced_audit.py")
+    C("Carregamento e ordem do plano<br/>migration_plan.py")
+    D("Motor de regras avançado<br/>sql_risk_engine.py")
+    E("Leitura léxica do SQL<br/>sql_lexer.py")
+    F("Relatório de revisão<br/>audit.py e advanced_audit.py")
+    A -->|"separa comandos e trata literais"| E
+    A -->|"emite relatório simples"| F
+    B -->|"carrega e verifica plano"| C
+    C -->|"analisa cada migração"| D
+    D -->|"interpreta comandos com"| E
+    B -->|"formata e publica achados"| F
+  end
+  classDef componente fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  classDef resultado fill:#e6f4ea,stroke:#82a993,color:#20362b;
+  class A,B,C,D,E componente;
+  class F resultado;
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e referência: [`audit.py`](audit.py) · [`advanced_audit.py`](advanced_audit.py) · [`migration_plan.py`](migration_plan.py) · [`sql_risk_engine.py`](sql_risk_engine.py) · [`sql_lexer.py`](sql_lexer.py).
+
 ## Estado
 
 **MVP funcional / projeto inicial de portfólio.** Implementa o núcleo descrito abaixo, mas não é produto pronto para produção.
