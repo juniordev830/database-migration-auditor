@@ -66,11 +66,11 @@ O GitHub Actions executa a suíte em [tests/](tests/) automaticamente em pushes 
 
 ## Segurança e limitações
 
-Parser educacional que divide por `;` (não entende strings com ponto-e-vírgula, procedures, SQL dinâmico nem todos os dialetos). Não equivale a parser PostgreSQL; revisão humana é obrigatória.
+As duas CLIs usam um [analisador léxico](sql_lexer.py) que separa comandos por ponto e vírgula apenas fora de literais, identificadores e comentários. A análise é estática: não interpreta SQL dinâmico, não simula o estado real do banco e não cobre toda a gramática dos dialetos SQL. Ausência de alertas não comprova que uma migração é segura; faça revisão humana antes de aplicá-la.
 
 ## Evolução planejada
 
-Usar AST com sqlglot ou parser PostgreSQL, simulação de migrações em banco isolado e relatórios SARIF.
+Avaliar um parser baseado em AST e ampliar a cobertura por dialeto. A CLI avançada já exporta SARIF; a simulação em banco isolado não é oferecida.
 
 ---
 Projeto de Engenharia de Software mantido na conta [juniordev830](https://github.com/juniordev830).
