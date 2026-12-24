@@ -13,7 +13,8 @@ import json
 from typing import Iterable
 
 from report_paths import artifact_uri
-from sql_lexer import SqlLexError, Statement, Token, redact_literals, split_statements
+from sql_lexer import (SqlLexError, Statement, Token, redact_literals,
+                       split_statements, top_level_keyword_index)
 
 RANK = {"low": 1, "medium": 2, "high": 3}
 SARIF_LEVEL = {"low": "note", "medium": "warning", "high": "error"}
@@ -105,8 +106,7 @@ def _has_pair(words: list[str], first: str, second: str) -> bool:
 
 def _where_is_unrestricted(tokens: tuple[Token, ...]) -> bool:
     """Detect common tautological WHERE predicates, without reading strings."""
-    where = next((index for index, token in enumerate(tokens)
-                  if token.upper == "WHERE"), None)
+    where = top_level_keyword_index(tokens, "WHERE")
     if where is None:
         return True
     rest = [token for token in tokens[where + 1:]

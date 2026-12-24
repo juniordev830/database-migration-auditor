@@ -16,7 +16,7 @@ flowchart TD
     B("CLI de planos de migração<br/>advanced_audit.py")
     C("Carregamento e ordem do plano<br/>migration_plan.py")
     D("Motor de regras avançado<br/>sql_risk_engine.py")
-    E("Leitura léxica do SQL<br/>sql_lexer.py")
+    E("Tokens, literais e cláusulas externas<br/>sql_lexer.py")
     F("Relatório de revisão<br/>audit.py e advanced_audit.py")
     A -->|"separa comandos e trata literais"| E
     A -->|"emite relatório simples"| F
@@ -66,7 +66,7 @@ O GitHub Actions executa a suíte em [tests/](tests/) automaticamente em pushes 
 
 ## Segurança e limitações
 
-As duas CLIs usam um [analisador léxico](sql_lexer.py) que separa comandos por ponto e vírgula apenas fora de literais, identificadores e comentários. A análise é estática: não interpreta SQL dinâmico, não simula o estado real do banco e não cobre toda a gramática dos dialetos SQL. Ausência de alertas não comprova que uma migração é segura; faça revisão humana antes de aplicá-la.
+As duas CLIs usam um [analisador léxico](sql_lexer.py) que separa comandos por ponto e vírgula apenas fora de literais, identificadores e comentários. Na detecção de `UPDATE` e `DELETE FROM` sem filtro, apenas um `WHERE` no nível externo da instrução conta como cláusula de filtro: um `WHERE` dentro de uma subconsulta entre parênteses não impede o alerta alto. A CLI avançada também verifica tautologias simples na cláusula externa. Isso não demonstra que um filtro existente é seletivo. A análise é estática: não interpreta SQL dinâmico, não simula o estado real do banco e não cobre toda a gramática dos dialetos SQL. Ausência de alertas não comprova que uma migração é segura; faça revisão humana antes de aplicá-la.
 
 ## Evolução planejada
 
@@ -107,8 +107,8 @@ python -m unittest discover -s tests -v
 | Plano | Versões repetidas, ordem incorreta, CREATE TABLE duplicado | Alto / médio |
 
 O analisador usa o local real do início de cada instrução nas saídas JSON e
-SARIF. Os literais são ocultados nos trechos de SQL dos relatórios para reduzir
-a exposição de dados sensíveis. CSV protege células iniciadas por caracteres
+SARIF. Os literais de string reconhecidos pelo lexer são ocultados nos trechos de SQL dos relatórios para reduzir
+a exposição de dados sensíveis. Identificadores e números podem aparecer; use os formatos agregados `counts` ou `rule-counts` para evitar trechos e caminhos no relatório, e não compartilhe mensagens de erro sem revisão. CSV protege células iniciadas por caracteres
 de fórmula de planilha. A API Python oferece `split_statements`,
 `audit_sql`, `audit_plan`, `to_sarif`, `to_json`, `to_csv` e
 `to_markdown`.
