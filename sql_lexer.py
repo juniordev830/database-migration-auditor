@@ -252,6 +252,22 @@ def redact_literals(statement: Statement, limit: int = 240) -> str:
     return preview if len(preview) <= limit else preview[:limit - 1] + "…"
 
 
+def top_level_keyword_index(tokens: tuple[Token, ...], word: str) -> int | None:
+    """Find a keyword outside parenthesized expressions and subqueries."""
+    depth = 0
+    target = word.upper()
+    for index, token in enumerate(tokens):
+        # Literal and quoted identifier contents are single tokens, not syntax.
+        if token.kind == "SYMBOL":
+            if token.value == "(":
+                depth += 1
+            elif token.value == ")":
+                depth = max(0, depth - 1)
+        elif depth == 0 and token.upper == target:
+            return index
+    return None
+
+
 def keyword_positions(statement: Statement, word: str) -> list[Token]:
     target = word.upper()
     return [token for token in statement.tokens

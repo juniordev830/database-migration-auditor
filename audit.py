@@ -5,14 +5,12 @@ import json
 import re
 from pathlib import Path
 from report_paths import artifact_uri
-from sql_lexer import split_statements, redact_literals
+from sql_lexer import split_statements, redact_literals, top_level_keyword_index
 
 HIGH = [
     (re.compile(r'^DROP\s+(?:TABLE|DATABASE|SCHEMA)\b', re.I), 'destructive drop'),
     (re.compile(r'^TRUNCATE\b', re.I), 'table truncation'),
     (re.compile(r'^ALTER\s+TABLE\b.*\bDROP\s+COLUMN\b', re.I|re.S), 'column removal'),
-    (re.compile(r'^DELETE\s+FROM\b(?!.*\bWHERE\b)', re.I|re.S), 'delete without WHERE'),
-    (re.compile(r'^UPDATE\b(?!.*\bWHERE\b)', re.I|re.S), 'update without WHERE'),
 ]
 LOW = re.compile(r'^CREATE\s+(?:TABLE|INDEX|SCHEMA)\b', re.I)
 
@@ -57,6 +55,12 @@ def audit(sql: str) -> list[dict[str,str]]:
         # Quoted identifiers and literal values must not masquerade as keywords.
         normalized = ' '.join(token.upper if token.kind == 'WORD' else '?' for token in statement.tokens)
         matched=next((reason for pattern,reason in HIGH if pattern.search(normalized)),None)
+        # A subquery's predicate cannot constrain the surrounding mutation.
+        if matched is None and top_level_keyword_index(statement.tokens, "WHERE") is None:
+            if re.match(r"^DELETE\s+FROM\b", normalized):
+                matched = "delete without WHERE"
+            elif re.match(r"^UPDATE\b", normalized):
+                matched = "update without WHERE"
         if matched: severity,reason='high',matched
         elif LOW.search(normalized): severity,reason='low','create-only statement'
         else: severity,reason='medium','manual review required'

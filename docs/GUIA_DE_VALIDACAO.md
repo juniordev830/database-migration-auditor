@@ -18,6 +18,24 @@ Os testes automatizados devem ser revisados junto do código. Caso não tenham s
 
 Testar comentários e strings contendo palavras SQL destrutivas, quoting, instruções multiline, falso positivo e código de saída para high/medium.
 
+A regressão de filtros verifica os dois comandos CLI com arquivos inteiramente
+fictícios, sem banco:
+
+- `UPDATE documents SET code=(SELECT code FROM records WHERE active=1);`:
+  risco alto, porque a subconsulta não filtra as linhas de `documents`.
+- `DELETE FROM documents USING (SELECT code FROM records WHERE active=1) AS r;`:
+  risco alto pelo mesmo motivo.
+- Se houver um `WHERE` externo (por exemplo, `WHERE documents.id=r.id`),
+  o risco normalmente passa a médio, sujeito à revisão.
+- A CLI avançada também identifica `WHERE TRUE` externo mesmo quando há
+  uma subconsulta anterior. As duas CLIs retornam código 2 por padrão
+  para os casos altos, inclusive em JSON, SARIF e contagens.
+
+A suíte `tests/test_nested_filters.py` valida a mesma análise nos dois
+motores e na CLI, preservando o SHA-256 dos arquivos SQL e ocultando o
+literal fictício no relatório. Não prova que um WHERE externo é seguro
+ou que SQL de todos os dialetos é compreendido.
+
 ## Próximo incremento fundamentado
 
 Não tratar análise textual como aprovação de migração produtiva. Adicionar casos reais anonimizados por dialeto sem conexão com banco.
