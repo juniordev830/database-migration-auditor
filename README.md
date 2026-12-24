@@ -17,7 +17,10 @@ flowchart TD
     C("Carregamento e ordem do plano<br/>migration_plan.py")
     D("Motor de regras avançado<br/>sql_risk_engine.py")
     E("Tokens, literais e cláusulas externas<br/>sql_lexer.py")
+    G("Leitura limitada de arquivos regulares<br/>input_files.py")
     F("Relatório de revisão<br/>audit.py e advanced_audit.py")
+    A -->|"lê arquivo"| G
+    C -->|"lê arquivos"| G
     A -->|"separa comandos e trata literais"| E
     A -->|"emite relatório simples"| F
     B -->|"carrega e verifica plano"| C
@@ -27,7 +30,7 @@ flowchart TD
   end
   classDef componente fill:#f1f3ff,stroke:#8b80ad,color:#222440;
   classDef resultado fill:#e6f4ea,stroke:#82a993,color:#20362b;
-  class A,B,C,D,E componente;
+  class A,B,C,D,E,G componente;
   class F resultado;
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642;
 ```
@@ -108,7 +111,7 @@ python -m unittest discover -s tests -v
 
 O analisador usa o local real do início de cada instrução nas saídas JSON e
 SARIF. Os literais de string reconhecidos pelo lexer são ocultados nos trechos de SQL dos relatórios para reduzir
-a exposição de dados sensíveis. Identificadores e números podem aparecer; use os formatos agregados `counts` ou `rule-counts` para evitar trechos e caminhos no relatório, e não compartilhe mensagens de erro sem revisão. CSV protege células iniciadas por caracteres
+a exposição de dados sensíveis. Identificadores e números podem aparecer; use os formatos agregados `counts` ou `rule-counts` para evitar trechos e caminhos no relatório, e não compartilhe mensagens de erro sem revisão. Os formatos agregados também emitem diagnósticos genéricos em falhas de processamento, sem caminho de arquivo ou conteúdo SQL. CSV protege células iniciadas por caracteres
 de fórmula de planilha. A API Python oferece `split_statements`,
 `audit_sql`, `audit_plan`, `to_sarif`, `to_json`, `to_csv` e
 `to_markdown`.
@@ -186,3 +189,7 @@ python advanced_audit.py examples/migration.sql --max-total-bytes 50000
 
 Veja a [especificação](docs/specs/001-limite-total.md). O orçamento de
 entrada não representa o consumo exato de memória do analisador.
+
+## Candidato interno e medição
+
+Consulte o [guia do candidato de fontes 0.1.0](docs/CANDIDATO.md). Ambas as CLIs recusam arquivos não regulares, limitam os bytes lidos e preservam aliases de arquivos regulares. O pacote reproduzível é para validação interna; não há licença autoral declarada nem publicação comercial.

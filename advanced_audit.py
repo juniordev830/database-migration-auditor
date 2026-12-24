@@ -106,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("report output must not overwrite a migration input")
             publish_report(destination, report.encode("utf-8"))
     except (ValueError, OSError, UnicodeError) as error:
-        cli.error(str(error))
+        cli.error("audit failed; check input, limits and output destination"
+                  if args.format in {"counts", "rule-counts"} else str(error))
     return 2 if should_fail(findings, args.fail_on) else 0
 
 

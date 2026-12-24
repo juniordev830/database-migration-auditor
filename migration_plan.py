@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import os
 from pathlib import Path
 import re
 
+from input_files import read_regular
 from sql_lexer import Statement
 from sql_risk_engine import Finding, analyze_sql
 
@@ -164,11 +164,9 @@ def load_migrations(
             raise ValueError("migration file not found: " + path)
         try:
             # Count actual bytes, not metadata or decoded character length.
-            with file.open("rb") as handle:
-                info = os.fstat(handle.fileno())
-                # Identify the open input, not the displayed path or its contents.
-                identity = (info.st_dev, info.st_ino) if info.st_ino else file.resolve()
-                raw = handle.read(min(max_bytes, remaining) + 1)
+            raw, info = read_regular(file, min(max_bytes, remaining))
+            # Identify the open input, not the displayed path or its contents.
+            identity = (info.st_dev, info.st_ino) if info.st_ino else file.resolve()
         except OSError as error:
             raise ValueError("cannot read migration: " + path) from error
         if len(raw) > max_bytes:

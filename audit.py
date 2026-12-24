@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from input_files import read_regular
 from report_paths import artifact_uri
 from sql_lexer import split_statements, redact_literals, top_level_keyword_index
 
@@ -81,17 +82,18 @@ def main():
                      help='minimum severity shown in the report (default: low; does not affect exit code)')
     args=cli.parse_args()
     try:
-        with Path(args.file).open('rb') as stream:
-            raw = stream.read(MAX_SQL_BYTES + 1)
+        raw, _ = read_regular(Path(args.file), MAX_SQL_BYTES)
         if len(raw) > MAX_SQL_BYTES:
             raise ValueError('migration file exceeds 5 MiB safety limit')
         sql = raw.decode('utf-8-sig')
     except (OSError, UnicodeError, ValueError) as error:
-        cli.error(f'cannot read migration file: {error}')
+        cli.error('cannot read migration file; check input and size' if args.format == 'counts'
+                  else f'cannot read migration file: {error}')
     try:
         findings=audit(sql)
     except ValueError as error:
-        cli.error(f'cannot parse migration file: {error}')
+        cli.error('cannot parse migration file' if args.format == 'counts'
+                  else f'cannot parse migration file: {error}')
     severities={'high': 3, 'medium': 2, 'low': 1}
     report_threshold = severities[args.report_min_severity]
     visible = [f for f in findings if severities[f['severity']] >= report_threshold]
